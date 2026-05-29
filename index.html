@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>國小四年級 自然科-昆蟲重要嗎</title>
+    <style>
+        :root {
+            --primary-color: #673AB7;
+            --primary-hover: #512DA8;
+            --bg-color: #EDE7F6;
+            --card-bg: #ffffff;
+            --text-color: #333333;
+            --correct-color: #4CAF50;
+            --incorrect-color: #F44336;
+        }
+
+        body {
+            font-family: "Helvetica Neue", Helvetica, Arial, "PingFang TC", "Microsoft JhengHei", sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            line-height: 1.6;
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        .quiz-container {
+            background-color: var(--card-bg);
+            border-radius: 16px;
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.1);
+            width: 100%;
+            max-width: 650px;
+            padding: 30px;
+            box-sizing: border-box;
+        }
+
+        h2 {
+            text-align: center;
+            color: var(--primary-hover);
+            margin-top: 0;
+            border-bottom: 3px dashed #D1C4E9;
+            padding-bottom: 12px;
+        }
+
+        .progress-bar {
+            font-size: 0.95em;
+            color: #757575;
+            text-align: right;
+            margin-bottom: 15px;
+            font-weight: bold;
+        }
+
+        .question-text {
+            font-size: 1.2em;
+            font-weight: bold;
+            margin-bottom: 20px;
+            color: #424242;
+        }
+
+        .options-container {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+
+        .option-label {
+            display: flex;
+            align-items: center;
+            padding: 12px 15px;
+            border: 2px solid #E0E0E0;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            user-select: none;
+        }
+
+        .option-label:hover:not(.disabled) {
+            background-color: #F3E5F5;
+            border-color: var(--primary-color);
+        }
+
+        .option-label.disabled {
+            cursor: not-allowed;
+            opacity: 0.8;
+            background-color: #f9f9f9;
+        }
+
+        .option-label input[type="radio"], .option-label input[type="checkbox"] {
+            margin-right: 12px;
+            transform: scale(1.3);
+            accent-color: var(--primary-color);
+            cursor: pointer;
+        }
+
+        /* 配對題樣式 */
+        .matching-group {
+            background: #FAFAFA;
+            padding: 15px;
+            border-radius: 8px;
+            border: 1px solid #E0E0E0;
+        }
+        .matching-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+            padding-bottom: 12px;
+            border-bottom: 1px dashed #CCC;
+        }
+        .matching-item:last-child { border-bottom: none; margin-bottom: 0; padding-bottom: 0; }
+        .matching-item select {
+            padding: 8px 12px; font-size: 0.95em; border-radius: 6px;
+            border: 2px solid #ccc; outline: none; max-width: 60%;
+        }
+        .matching-item select:disabled { background-color: #f0f0f0; cursor: not-allowed; }
+
+        /* 即時回饋區塊 */
+        #feedback-box {
+            display: none;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            font-weight: bold;
+            font-size: 1.05em;
+            animation: fadeIn 0.3s ease;
+        }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(-5px); } to { opacity: 1; transform: translateY(0); } }
+
+        .feedback-correct { background-color: #E8F5E9; color: #2E7D32; border: 1px solid #C8E6C9; }
+        .feedback-incorrect { background-color: #FFEBEE; color: #C62828; border: 1px solid #FFCDD2; }
+        .feedback-partial { background-color: #FFF8E1; color: #F57F17; border: 1px solid #FFECB3; }
+
+        .button-group {
+            display: flex;
+            justify-content: space-between;
+        }
+
+        button {
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            padding: 12px 28px;
+            font-size: 1.05em;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: background-color 0.2s;
+        }
+
+        button:hover { background-color: var(--primary-hover); }
+
+        #result-panel { text-align: center; display: none; }
+        .score-display { font-size: 3em; font-weight: bold; color: #512DA8; margin: 20px 0; }
+        .lock-message {
+            background-color: #FFF3E0; border-left: 5px solid #E67E22;
+            padding: 15px; margin-top: 20px; border-radius: 4px; font-size: 0.95em; text-align: left;
+        }
+        .countdown { font-weight: bold; color: #D35400; }
+    </style>
+</head>
+<body>
+
+<div class="quiz-container">
+    <h2>單元3 昆蟲大解密：昆蟲重要嗎</h2>
+    
+    <div id="quiz-panel">
+        <div class="progress-bar" id="progress-text">題目載入中...</div>
+        <div class="question-text" id="question-title">題目載入中...</div>
+        <div class="options-container" id="options-box"></div>
+        
+        <div id="feedback-box"></div>
+
+        <div class="button-group">
+            <span></span>
+            <button id="action-btn" onclick="handleAction()">確認答案</button>
+        </div>
+    </div>
+
+    <div id="result-panel">
+        <h3>測驗結束！</h3>
+        <p>您的總分（百分率）為：</p>
+        <div class="score-display" id="score-text">0%</div>
+        <div id="score-details" style="font-size: 1.1em; margin-bottom: 10px; color: #555;"></div>
+        <div class="lock-message">
+            💡 <b>系統提示：</b>為了維護測驗公平性，送出計分後 <span class="countdown" id="timer-text">20:00</span> 內無法再次進行測驗。
+        </div>
+    </div>
+</div>
+
+<script>
+    // 依據 2026.05.19-3.JPG 影像內容建立的精確題庫與配分
+    const quizData = [
+        // 一、是非題 (每題 5 分，共 30 分)
+        { type: "tf", question: "【是非題】1. 蜜蜂會傳播花粉，不只可以幫助植物繁殖，採集後製作的蜂蜜也可以作為人類的食物。", answer: "O", score: 5 },
+        { type: "tf", question: "【是非題】2. 蝗蟲肆虐啃食農作物，經常為農田帶來嚴重的災難，甚至造成糧食短缺。", answer: "O", score: 5 },
+        { type: "tf", question: "【是非題】3. 通常蜜蜂的蜂巢是六角形結構，可帶給人們創作的靈感。", answer: "O", score: 5 },
+        { type: "tf", question: "【是非題】4. 人類有些行為會影響昆蟲的生存，例如大量砍伐森林會破壞昆蟲的棲地，使昆蟲無家可歸。", answer: "O", score: 5 },
+        { type: "tf", question: "【是非題】5. 有些昆蟲可以分解動物的排泄物，例如獨角仙。", answer: "X", score: 5, explanation: "可以分解動物排泄物的是「糞金龜」；獨角仙主要吸食樹液。" },
+        { type: "tf", question: "【是非題】6. 蠶和獨角仙的幼蟲都會吐絲結繭、化蛹，最後化為成蟲。", answer: "X", score: 5, explanation: "獨角仙的幼蟲不會吐絲結繭。" },
+        
+        // 二、選擇題 (每題 5 分，共 30 分)
+        { type: "mc", question: "【選擇題】1. 生活中，有些產品是採用六角形結構來設計，例如六角形的櫃子，可以更有效的利用空間，請問這是從下列哪一種昆蟲獲得的靈感來源？", options: ["蜜蜂的蜂巢", "蟋蟀的腳", "蝴蝶的翅膀", "獨角仙的觸角"], answer: "1", score: 5 },
+        { type: "mc", question: "【選擇題】2. 下列哪一個人類行為不會危害昆蟲的生存？", options: ["開發山坡地，建造遊樂園", "任意捕捉昆蟲", "設置自然保留區", "大量噴灑殺蟲劑"], answer: "3", score: 5 },
+        { type: "mc", question: "【選擇題】3. 下列關於昆蟲的敘述，哪一項是正確的？", options: ["蝴蝶會釀製蜂蜜", "蠶吐的絲可以用來做成衣物", "蝗蟲有利於農作物生長", "鍬形蟲可以分解動物的排泄物"], answer: "2", score: 5 },
+        { type: "mc", question: "【選擇題】4. 下列哪一種昆蟲可以幫忙花朵傳粉，幫助植物繁殖？", options: ["蝴蝶", "獨角仙", "糞金龜", "蟋蟀"], answer: "1", score: 5 },
+        { type: "mc", question: "【選擇題】5. 世界上數量最多的動物是下列哪一種呢？", options: ["鳥類", "爬蟲類", "兩生類", "昆蟲"], answer: "4", score: 5 },
+        { type: "mc", question: "【選擇題】6. 有一種昆蟲所吐的絲，可以做成絲織衣物，是從下列哪一種昆蟲獲得？", options: ["蜜蜂", "蝴蝶", "蚊子", "蠶"], answer: "4", score: 5 },
+        
+        // 三、勾選題 (每個選項 4 分，共 20 分)
+        {
+            type: "checkbox_group",
+            question: "【勾選題】下列關於昆蟲在自然界中所扮演的角色，哪些是正確的？請勾選正確的敘述：（每個選項 4 分，共 20 分）",
+            options: [
+                { id: "cb1", label: "1. 所有昆蟲都可以幫忙花朵傳粉，幫助植物繁殖。", isCorrect: false },
+                { id: "cb2", label: "2. 有些昆蟲會以植物作為食物來源，例如蝴蝶。", isCorrect: true },
+                { id: "cb3", label: "3. 有些昆蟲可以分解動物的排泄物，例如糞金龜。", isCorrect: true },
+                { id: "cb4", label: "4. 所有昆蟲都會啃食農作物。", isCorrect: false },
+                { id: "cb5", label: "5. 有些昆蟲是其他動物的食物來源，例如鳥類吃昆蟲。", isCorrect: true }
+            ],
+            scorePerItem: 4
+        },
+
+        // 四、連連看 (每個 5 分，共 20 分)
+        {
+            type: "matching",
+            question: "【配合題】昆蟲和人類的生活有很密切的關係，請將正確的敘述連起來：（每個 5 分，共 20 分）",
+            pairs: [
+                { id: "m1", label: "1. 蜜蜂", options: { "A": "A. 吐出的絲可以織成布，做成絲織衣物", "B": "B. 產出的蜂蜜可以供人們食用", "C": "C. 啃食農作物", "D": "D. 會傳播疾病" }, answer: "B" },
+                { id: "m2", label: "2. 蝗蟲", options: { "A": "A. 吐出的絲可以織成布，做成絲織衣物", "B": "B. 產出的蜂蜜可以供人們食用", "C": "C. 啃食農作物", "D": "D. 會傳播疾病" }, answer: "C" },
+                { id: "m3", label: "3. 蠶", options: { "A": "A. 吐出的絲可以織成布，做成絲織衣物", "B": "B. 產出的蜂蜜可以供人們食用", "C": "C. 啃食農作物", "D": "D. 會傳播疾病" }, answer: "A" },
+                { id: "m4", label: "4. 蚊子", options: { "A": "A. 吐出的絲可以織成布，做成絲織衣物", "B": "B. 產出的蜂蜜可以供人們食用", "C": "C. 啃食農作物", "D": "D. 會傳播疾病" }, answer: "D" }
+            ],
+            scorePerPair: 5
+        }
+    ];
+
+    let currentQuestionIndex = 0;
+    let accumulatedScore = 0; 
+    let appState = 'WAITING_ANSWER'; // 'WAITING_ANSWER' = 等待作答, 'WAITING_NEXT' = 已看回饋等待下一題
+    let countdownInterval;
+
+    const numToCircle = { 1: "①", 2: "②", 3: "③", 4: "④" };
+
+    window.onload = function() {
+        const lockExpiration = localStorage.getItem('quiz5_lock_expiration');
+        if (lockExpiration && Date.now() < parseInt(lockExpiration)) {
+            showLockedPanel(parseInt(lockExpiration));
+        } else {
+            clearLock();
+            loadQuestion();
+        }
+    };
+
+    // 載入題目
+    function loadQuestion() {
+        appState = 'WAITING_ANSWER';
+        const currentQuiz = quizData[currentQuestionIndex];
+        
+        document.getElementById('progress-text').innerText = `大題進度：${currentQuestionIndex + 1} / ${quizData.length}`;
+        document.getElementById('question-title').innerText = currentQuiz.question;
+        document.getElementById('feedback-box').style.display = 'none';
+        
+        const optionsBox = document.getElementById('options-box');
+        optionsBox.innerHTML = '';
+        
+        if (currentQuiz.type === "tf") {
+            optionsBox.innerHTML = `
+                <label class="option-label"><input type="radio" name="quiz-option" value="O"><span>○ 正確</span></label>
+                <label class="option-label"><input type="radio" name="quiz-option" value="X"><span>╳ 錯誤</span></label>
+            `;
+        } else if (currentQuiz.type === "mc") {
+            currentQuiz.options.forEach((option, index) => {
+                const num = (index + 1).toString();
+                optionsBox.innerHTML += `
+                    <label class="option-label">
+                        <input type="radio" name="quiz-option" value="${num}">
+                        <span>${numToCircle[num]} ${option}</span>
+                    </label>
+                `;
+            });
+        } else if (currentQuiz.type === "matching") {
+            const groupDiv = document.createElement('div');
+            groupDiv.className = 'matching-group';
+            currentQuiz.pairs.forEach(pair => {
+                let selectHtml = `<select name="${pair.id}"><option value="">-- 請選擇 --</option>`;
+                for (const [val, text] of Object.entries(pair.options)) {
+                    selectHtml += `<option value="${val}">${text}</option>`;
+                }
+                selectHtml += `</select>`;
+                groupDiv.innerHTML += `<div class="matching-item"><span>${pair.label}</span> ${selectHtml}</div>`;
+            });
+            optionsBox.appendChild(groupDiv);
+        } else if (currentQuiz.type === "checkbox_group") {
+            currentQuiz.options.forEach(opt => {
+                optionsBox.innerHTML += `
+                    <label class="option-label">
+                        <input type="checkbox" name="quiz-cb" value="${opt.id}">
+                        <span>${opt.label}</span>
+                    </label>
+                `;
+            });
+        }
+
+        document.getElementById('action-btn').innerText = "確認答案";
+    }
+
+    // 核心邏輯切換：根據狀態決定要「批改」還是「跳轉」
+    function handleAction() {
+        if (appState === 'WAITING_ANSWER') {
+            checkAnswer();
+        } else if (appState === 'WAITING_NEXT') {
+            goToNext();
+        }
+    }
+
+    // 批改、給予回饋並鎖定選項
+    function checkAnswer() {
+        const currentQuiz = quizData[currentQuestionIndex];
+        let isFullyCorrect = false;
+        let pointsEarned = 0;
+        let feedbackMsg = "";
+
+        if (currentQuiz.type === "tf" || currentQuiz.type === "mc") {
+            const selected = document.querySelector('input[name="quiz-option"]:checked');
+            if (!selected) { alert("請選擇一個答案再確認喔！"); return; }
+            
+            if (selected.value === currentQuiz.answer) {
+                isFullyCorrect = true;
+                pointsEarned = currentQuiz.score;
+                feedbackMsg = "✅ 答對了！獲得 " + pointsEarned + " 分。";
+            } else {
+                let correctText = currentQuiz.type === "tf" ? (currentQuiz.answer === "O" ? "○ 正確" : "╳ 錯誤") : currentQuiz.answer;
+                feedbackMsg = "❌ 答錯了。正確答案為：" + correctText + "。";
+            }
+            if (currentQuiz.explanation) feedbackMsg += `<br><span style="font-size:0.9em;color:#555;">解析：${currentQuiz.explanation}</span>`;
+
+        } else if (currentQuiz.type === "matching") {
+            let correctCount = 0;
+            let allAnswered = true;
+            let correctStr = [];
+
+            currentQuiz.pairs.forEach(pair => {
+                const selectEl = document.querySelector(`select[name="${pair.id}"]`);
+                if (!selectEl.value) allAnswered = false;
+                if (selectEl.value === pair.answer) correctCount++;
+                correctStr.push(`(${pair.id.replace('m','')}) 連至 ${pair.answer}`);
+            });
+            
+            if (!allAnswered) { alert("請完成所有的下拉選單配對再確認！"); return; }
+            
+            pointsEarned = correctCount * currentQuiz.scorePerPair;
+            if (correctCount === currentQuiz.pairs.length) {
+                isFullyCorrect = true;
+                feedbackMsg = `✅ 完美配對！獲得 ${pointsEarned} 分。`;
+            } else {
+                feedbackMsg = `⚠️ 部分正確（答對 ${correctCount} 個），獲得 ${pointsEarned} 分。<br>正確配對為：${correctStr.join("，")}。`;
+            }
+
+        } else if (currentQuiz.type === "checkbox_group") {
+            let correctCount = 0;
+            let ansList = [];
+
+            currentQuiz.options.forEach(opt => {
+                const isChecked = document.querySelector(`input[name="quiz-cb"][value="${opt.id}"]`).checked;
+                // 勾對了，或者不該勾的確實沒勾，就算該選項拿到分數
+                if (isChecked === opt.isCorrect) correctCount++;
+                if (opt.isCorrect) ansList.push(opt.label.split('.')[0]); // 抓取題號
+            });
+
+            pointsEarned = correctCount * currentQuiz.scorePerItem;
+            if (correctCount === currentQuiz.options.length) {
+                isFullyCorrect = true;
+                feedbackMsg = `✅ 完全勾選正確！獲得 ${pointsEarned} 分。`;
+            } else {
+                feedbackMsg = `⚠️ 部分選項有誤，獲得 ${pointsEarned} 分。<br>正確應勾選項：第 ${ansList.join("、")} 項（其餘請勿勾選）。`;
+            }
+        }
+
+        // 累加分數
+        accumulatedScore += pointsEarned;
+
+        // 鎖定所有選項防止修改
+        document.querySelectorAll('input, select').forEach(el => {
+            el.disabled = true;
+            if (el.parentElement.tagName === 'LABEL') el.parentElement.classList.add('disabled');
+        });
+
+        // 顯示回饋框
+        const fbBox = document.getElementById('feedback-box');
+        fbBox.innerHTML = feedbackMsg;
+        fbBox.className = isFullyCorrect ? 'feedback-correct' : (pointsEarned > 0 ? 'feedback-partial' : 'feedback-incorrect');
+        fbBox.style.display = 'block';
+
+        // 變更狀態與按鈕文字
+        appState = 'WAITING_NEXT';
+        const actionBtn = document.getElementById('action-btn');
+        actionBtn.innerText = (currentQuestionIndex === quizData.length - 1) ? "送出看成績" : "下一題 ➔";
+    }
+
+    // 進入下一題
+    function goToNext() {
+        if (currentQuestionIndex < quizData.length - 1) {
+            currentQuestionIndex++;
+            loadQuestion();
+        } else {
+            finalizeQuiz();
+        }
+    }
+
+    // 測驗結束並鎖定
+    function finalizeQuiz() {
+        const lockTime = 20 * 60 * 1000; // 20 分鐘
+        const expirationTime = Date.now() + lockTime;
+
+        localStorage.setItem('quiz5_lock_expiration', expirationTime);
+        localStorage.setItem('quiz5_last_score', accumulatedScore);
+
+        showLockedPanel(expirationTime);
+    }
+
+    // 顯示鎖定與結算畫面
+    function showLockedPanel(expirationTime) {
+        document.getElementById('quiz-panel').style.display = 'none';
+        document.getElementById('result-panel').style.display = 'block';
+
+        const score = localStorage.getItem('quiz5_last_score') || 0;
+        document.getElementById('score-text').innerText = `${score}%`;
+        document.getElementById('score-details').innerText = `原始卷面計分：${score} 分 / 滿分 100 分`;
+
+        updateCountdown(expirationTime);
+        countdownInterval = setInterval(() => {
+            updateCountdown(expirationTime);
+        }, 1000);
+    }
+
+    function updateCountdown(expirationTime) {
+        const timeLeft = expirationTime - Date.now();
+
+        if (timeLeft <= 0) {
+            clearInterval(countdownInterval);
+            clearLock();
+            currentQuestionIndex = 0;
+            accumulatedScore = 0;
+            document.getElementById('quiz-panel').style.display = 'block';
+            document.getElementById('result-panel').style.display = 'none';
+            loadQuestion();
+        } else {
+            const minutes = Math.floor(timeLeft / (1000 * 60));
+            const seconds = Math.floor((timeLeft % (1000 * 60)) / 1000);
+            document.getElementById('timer-text').innerText = 
+                (minutes < 10 ? "0" : "") + minutes + ":" + (seconds < 10 ? "0" : "") + seconds;
+        }
+    }
+
+    function clearLock() {
+        localStorage.removeItem('quiz5_lock_expiration');
+        localStorage.removeItem('quiz5_last_score');
+    }
+</script>
+
+</body>
+</html>
